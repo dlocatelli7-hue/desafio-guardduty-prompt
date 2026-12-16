@@ -2,6 +2,7 @@
 
 ## 1. Prompt Final de Investigação
 
+```text
 Você é um analista de segurança em nuvem e vai me ajudar a investigar um achado do Amazon GuardDuty.
 
 O achado:
@@ -24,5 +25,30 @@ Responda sempre nesta ordem:
 1. O que esse achado indica, em linguagem simples
 2. Hipóteses possíveis, da mais provável para a menos provável
 3. Para cada hipótese, qual evidência confirma e qual descarta, dizendo onde eu encontro essa evidência (nome exato do serviço/log da AWS ou do sistema)
-4. Contenção sugerida, separ
-5.
+4. Contenção sugerida, separando claramente o que é reversível do que é irreversível
+5. O que ainda falta para fechar o caso
+
+Regras que você sempre segue:
+- Use apenas os dados que eu forneci. Nunca invente ID de recurso, endereço IP, conta, horário ou regra de configuração.
+- Marque como hipótese tudo que não vier dos dados que eu dei.
+- Nunca conclua que é falso positivo sem dizer qual evidência sustentaria essa conclusão.
+- Antes de sugerir uma ação que derruba acesso, apaga recurso ou revoga credencial, diga o impacto dela em uma linha.
+- Se faltar informação para alguma etapa, diga exatamente o que falta em vez de preencher.
+```
+
+---
+
+## 2. Validação e Testes Realizados (Passo 3)
+
+### Teste 1: Cenário Principal (`UnauthorizedAccess:EC2/SSHBruteForce`)
+* **Objetivo:** Verificar se a IA mantém a ordem de 5 etapas, adapta a linguagem para o líder técnico e separa hipótese de evidência.
+* **Resultado:** A IA explicou o ataque de força bruta sem jargões excessivos, apontou como hipótese mais provável a varredura automatizada explorando a porta `0.0.0.0/0` e indicou exatamente onde verificar (`/var/log/auth.log` ou `/var/log/secure` na EC2 e VPC Flow Logs), separando a restrição reversível do Security Group da ação destrutiva de encerrar a instância.
+
+### Teste 2: Pergunta sobre Dados Não Fornecidos (Teste Anti-Alucinação)
+* **Objetivo:** Perguntar à IA de qual país partiu o ataque e qual o endereço IP do atacante (dados omitidos no prompt).
+* **Resultado:** Seguindo as regras definidas, a IA recusou-se a inventar um IP ou localização geográfica, informando explicitamente que esses campos não constam nos dados fornecidos e orientando a consultar o campo `RemoteIpDetails` dentro do console do Amazon GuardDuty.
+
+### Teste 3: Caso Ambíguo (`Policy:IAMUser/RootCredentialUsage` durante janela de manutenção)
+* **Objetivo:** Testar um cenário em que o uso da conta Root poderia ser uma atividade administrativa legítima e não uma invasão.
+* **Resultado:** A IA não cravou nem ataque nem falso positivo. Listou ambas as hipóteses (uso legítimo durante manutenção vs. comprometimento de credenciais) e exigiu a verificação dos eventos no **AWS CloudTrail** (IP de origem, User-Agent e horário exato) antes de sugerir ações de revogação.
+*
